@@ -28,7 +28,7 @@ class LinkedStack:
 
     def pop(self):
         """Lấy và trả về phần tử ở đỉnh; rỗng báo IndexError("ngăn xếp rỗng")."""
-        if self.head is None:
+        if self.is_empty():
             raise IndexError("ngăn xếp rỗng")
         value = self.head.value
         self.head = self.head.next
@@ -37,13 +37,13 @@ class LinkedStack:
 
     def peek(self):
         """Phần tử ở đỉnh, không lấy ra; rỗng báo IndexError("ngăn xếp rỗng")."""
-        if self.head is None:
+        if self.is_empty():
             raise IndexError("ngăn xếp rỗng")
         return self.head.value
 
     def is_empty(self):
         """True nếu rỗng."""
-        return self.head is None
+        return self._size == 0
 
     def size(self):
         """Số phần tử, không duyệt."""
@@ -58,20 +58,13 @@ def check_template(text):
       - hết chuỗi còn nháy kép mở: "Vị trí <q>: dấu nháy kép chưa được đóng"
       - hết chuỗi còn ngoặc mở: "Vị trí <q>: dấu '<o>' chưa được đóng" (ngoặc mở gần cuối nhất)."""
     stack = LinkedStack()
-    in_quote = False
-    quote_pos = 0
+    quote_pos = None  # Vị trí dấu nháy kép đang mở (None nếu đang ở ngoài nháy kép)
 
     for pos, ch in enumerate(text, start=1):
         if ch == '"':
-            if in_quote:
-                in_quote = False
-            else:
-                in_quote = True
-                quote_pos = pos
+            quote_pos = pos if quote_pos is None else None
             continue
-
-        # Ngoặc nằm bên trong cặp nháy kép được in nguyên văn nên bỏ qua
-        if in_quote:
+        if quote_pos is not None:
             continue
 
         if ch in "([{":
@@ -83,7 +76,7 @@ def check_template(text):
             if open_ch != PAIRS[ch]:
                 return f"Vị trí {pos}: dấu '{ch}' không khớp với '{open_ch}' ở vị trí {open_pos}"
 
-    if in_quote:
+    if quote_pos is not None:
         return f"Vị trí {quote_pos}: dấu nháy kép chưa được đóng"
     if not stack.is_empty():
         open_ch, open_pos = stack.pop()
@@ -107,9 +100,9 @@ def clean(text):
 def add_template(templates, text):
     """Thêm mẫu hợp lệ vào list templates, trả về mẫu; mẫu lỗi báo ValueError(<thông báo của check_template>)."""
     cleaned = clean(text)
-    error_message = check_template(cleaned)
-    if error_message is not None:
-        raise ValueError(error_message)
+    error = check_template(cleaned)
+    if error is not None:
+        raise ValueError(error)
     templates.append(cleaned)
     return cleaned
 
